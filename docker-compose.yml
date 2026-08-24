@@ -1,0 +1,52 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: jrb-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reportes
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-reportes:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Modo optimizado: precompila las plantillas al arrancar.
+  reportes-rapido:
+    build: .
+    container_name: jrb-rapido
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      PRECOMPILAR: "true"
+      FILAS_SEMILLA: "50000"
+    ports:
+      - "8083:8083"
+
+  # Modo legacy: compila la plantilla en cada solicitud.
+  # Comparte la misma base para que los datos sean identicos y la unica
+  # variable del experimento sea la precompilacion.
+  reportes-legacy:
+    build: .
+    container_name: jrb-legacy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      PRECOMPILAR: "false"
+      FILAS_SEMILLA: "0"
+      SERVER_PORT: "8083"
+    ports:
+      - "8084:8083"
+
+volumes:
+  postgres-reportes:
