@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Plantilla de reporte de ventas.
+
+  Es deliberadamente representativa de un reporte real de negocio: agrupa por
+  sucursal, calcula subtotales y total general, y usa expresiones en varias
+  bandas. Cada una de esas expresiones se traduce a codigo Java que hay que
+  compilar, y por eso compilar esta plantilla cuesta cientos de milisegundos.
+
+  Una plantilla trivial (una banda, tres campos) no mostraria el efecto: se
+  compilaria tan rapido que la diferencia se perderia en el ruido.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+                                  http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ventas_detallado"
+              pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="802" leftMargin="20" rightMargin="20"
+              topMargin="20" bottomMargin="20"
+              uuid="8f3a1c72-4d5e-4b91-a6c8-1e2f3a4b5c6d">
+
+    <parameter name="FECHA_DESDE" class="java.sql.Date"/>
+    <parameter name="FECHA_HASTA" class="java.sql.Date"/>
+
+    <queryString>
+        <![CDATA[
+            SELECT sucursal, numero, fecha, cliente, producto,
+                   cantidad, precio_unit, total, vendedor
+            FROM venta
+            WHERE fecha BETWEEN $P{FECHA_DESDE} AND $P{FECHA_HASTA}
+            ORDER BY sucursal, fecha
+        ]]>
+    </queryString>
+
+    <field name="sucursal"    class="java.lang.String"/>
+    <field name="numero"      class="java.lang.String"/>
+    <field name="fecha"       class="java.sql.Date"/>
+    <field name="cliente"     class="java.lang.String"/>
+    <field name="producto"    class="java.lang.String"/>
+    <field name="cantidad"    class="java.lang.Integer"/>
+    <field name="precio_unit" class="java.math.BigDecimal"/>
+    <field name="total"       class="java.math.BigDecimal"/>
+    <field name="vendedor"    class="java.lang.String"/>
+
+    <variable name="TOTAL_SUCURSAL" class="java.math.BigDecimal"
+              resetType="Group" resetGroup="PorSucursal" calculation="Sum">
+        <variableExpression><![CDATA[$F{total}]]></variableExpression>
+    </variable>
+
+    <variable name="UNIDADES_SUCURSAL" class="java.lang.Integer"
+              resetType="Group" resetGroup="PorSucursal" calculation="Sum">
+        <variableExpression><![CDATA[$F{cantidad}]]></variableExpression>
+    </variable>
+
+    <variable name="TOTAL_GENERAL" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{total}]]></variableExpression>
+    </variable>
+
+    <group name="PorSucursal">
+        <groupExpression><![CDATA[$F{sucursal}]]></groupExpression>
+
+        <groupHeader>
+            <band height="24">
+                <rectangle>
+                    <reportElement x="0" y="2" width="802" height="20" backcolor="#1F3864" mode="Opaque"/>
+                    <graphicElement><pen lineWidth="0.0"/></graphicElement>
+                </rectangle>
+                <textField>
+                    <reportElement x="8" y="4" width="500" height="16" forecolor="#FFFFFF"/>
+                    <textElement><font size="11" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA["SUCURSAL: " + $F{sucursal}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+
+        <groupFooter>
+            <band height="26">
+                <line>
+                    <reportElement x="0" y="2" width="802" height="1"/>
+                </line>
+                <staticText>
+                    <reportElement x="380" y="6" width="150" height="16"/>
+                    <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
+                    <text><![CDATA[Subtotal sucursal:]]></text>
+                </staticText>
+                <textField>
+                    <reportElement x="530" y="6" width="80" height="16"/>
+                    <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA[$V{UNIDADES_SUCURSAL}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0.00">
+                    <reportElement x="690" y="6" width="110" height="16"/>
+                    <textElement textAlignment="Right"><font size="10" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA[$V{TOTAL_SUCURSAL}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+
+    <title>
+        <band height="60">
+            <staticText>
+                <reportElement x="0" y="0" width="802" height="26"/>
+                <textElement textAlignment="Center"><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[REPORTE DETALLADO DE VENTAS]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="30" width="802" height="16"/>
+                <textElement textAlignment="Center"><font size="10"/></textElement>
+                <textFieldExpression><![CDATA[
+                    "Periodo: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{FECHA_DESDE})
+                    + " al " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{FECHA_HASTA})
+                ]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="22">
+            <rectangle>
+                <reportElement x="0" y="0" width="802" height="20" backcolor="#E8EEF7" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0.0"/></graphicElement>
+            </rectangle>
+            <staticText>
+                <reportElement x="4" y="2" width="90" height="16"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Numero]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="98" y="2" width="70" height="16"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Fecha]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="172" y="2" width="170" height="16"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Cliente]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="346" y="2" width="180" height="16"/>
+                <textElement><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Producto]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="530" y="2" width="80" height="16"/>
+                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Cantidad]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="614" y="2" width="72" height="16"/>
+                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[P. Unit]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="690" y="2" width="110" height="16"/>
+                <textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
+                <text><![CDATA[Total]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="16">
+            <textField>
+                <reportElement x="4" y="0" width="90" height="14"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{numero}]]></textFieldExpression>
+            </textField>
+            <textField pattern="dd/MM/yyyy">
+                <reportElement x="98" y="0" width="70" height="14"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{fecha}]]></textFieldExpression>
+            </textField>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="172" y="0" width="170" height="14"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{cliente}]]></textFieldExpression>
+            </textField>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="346" y="0" width="180" height="14"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{producto}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="530" y="0" width="80" height="14"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{cantidad}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00">
+                <reportElement x="614" y="0" width="72" height="14"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{precio_unit}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00">
+                <reportElement x="690" y="0" width="110" height="14"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$F{total}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <summary>
+        <band height="34">
+            <line>
+                <reportElement x="0" y="4" width="802" height="1"/>
+                <graphicElement><pen lineWidth="1.5"/></graphicElement>
+            </line>
+            <staticText>
+                <reportElement x="380" y="10" width="150" height="18"/>
+                <textElement textAlignment="Right"><font size="12" isBold="true"/></textElement>
+                <text><![CDATA[TOTAL GENERAL:]]></text>
+            </staticText>
+            <textField pattern="#,##0.00">
+                <reportElement x="690" y="10" width="110" height="18"/>
+                <textElement textAlignment="Right"><font size="12" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$V{TOTAL_GENERAL}]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+
+    <pageFooter>
+        <band height="18">
+            <textField>
+                <reportElement x="640" y="2" width="120" height="14"/>
+                <textElement textAlignment="Right"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="764" y="2" width="36" height="14"/>
+                <textElement><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+</jasperReport>
