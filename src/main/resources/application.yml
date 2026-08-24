@@ -1,0 +1,39 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: jasperreports-benchmark
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:reportes}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      # El pool importa tanto como la precompilacion: si el reporte espera
+      # una conexion libre, el tiempo de espera se suma al de generacion.
+      maximum-pool-size: ${POOL_SIZE:20}
+      minimum-idle: 5
+      connection-timeout: 30000
+      pool-name: reportes-pool
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  reportes:
+    # Poner en false para simular el comportamiento del sistema legacy:
+    # compilar la plantilla .jrxml en cada solicitud.
+    precompilar: ${PRECOMPILAR:true}
+    ruta-plantillas: classpath:reportes/
+  datos:
+    # Cantidad de filas de prueba que se generan al arrancar.
+    filas-semilla: ${FILAS_SEMILLA:50000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  metrics:
+    tags:
+      application: jasperreports-benchmark
